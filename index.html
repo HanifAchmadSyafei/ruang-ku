@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>RuangKu – Sistem Reservasi Ruangan</title>
+
+  <!-- Bootstrap 5 -->
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+  <!-- Font Inter (ada fallback jika offline) -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <!-- CSS native -->
+  <link href="css/style.css" rel="stylesheet">
+</head>
+<body>
+
+  <div class="app">
+
+    <!-- Top bar (hanya tampil di layar kecil) -->
+    <header class="topbar d-lg-none">
+      <button class="btn btn-ghost px-3" type="button" data-bs-toggle="offcanvas" data-bs-target="#sidebar" aria-controls="sidebar" aria-label="Buka menu">
+        &#9776;
+      </button>
+      <b>RuangKu</b>
+    </header>
+
+    <!-- Sidebar -->
+    <aside class="sb offcanvas-lg offcanvas-start" tabindex="-1" id="sidebar" aria-label="Menu utama">
+      <div class="offcanvas-header d-lg-none">
+        <b class="brand m-0">RuangKu</b>
+        <button type="button" class="btn-close btn-close-white" data-bs-dismiss="offcanvas" data-bs-target="#sidebar" aria-label="Tutup menu"></button>
+      </div>
+      <div class="offcanvas-body flex-column">
+        <b class="brand d-none d-lg-block">RuangKu</b>
+        <nav class="d-flex flex-column">
+          <a href="#/dashboard"   data-route="dashboard">Dashboard</a>
+          <a href="#/ruangan"     data-route="ruangan">Daftar Ruangan</a>
+          <a href="#/booking"     data-route="booking">Form Booking</a>
+          <a href="#/jadwal"      data-route="jadwal">Jadwal</a>
+          <a href="#/persetujuan" data-route="persetujuan" class="d-flex justify-content-between align-items-center">
+            <span>Persetujuan</span>
+            <span id="navPending" class="nav-count d-none">0</span>
+          </a>
+        </nav>
+        <button type="button" id="btnReset" class="btn-reset mt-auto">Reset data contoh</button>
+      </div>
+    </aside>
+
+    <!-- Konten halaman dirender oleh js/app.js -->
+    <main class="mn" id="view" tabindex="-1"></main>
+  </div>
+
+  <!-- Modal: tambah / ubah ruangan -->
+  <div class="modal fade" id="roomModal" tabindex="-1" aria-labelledby="roomModalTitle" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+      <form class="modal-content" id="roomForm" novalidate>
+        <div class="modal-header">
+          <h2 class="modal-title fs-5" id="roomModalTitle">Tambah Ruangan</h2>
+          <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Tutup"></button>
+        </div>
+        <div class="modal-body">
+          <div class="row g-3">
+            <div class="col-4">
+              <label for="rCode" class="form-label">Kode</label>
+              <input id="rCode" class="form-control" type="text" readonly>
+            </div>
+            <div class="col-8">
+              <label for="rName" class="form-label">Nama ruangan</label>
+              <input id="rName" class="form-control" type="text" required maxlength="60">
+              <div class="invalid-feedback">Nama ruangan wajib diisi.</div>
+            </div>
+            <div class="col-6">
+              <label for="rCap" class="form-label">Kapasitas (orang)</label>
+              <input id="rCap" class="form-control" type="number" min="1" max="2000" required>
+              <div class="invalid-feedback">Isi kapasitas minimal 1 orang.</div>
+            </div>
+            <div class="col-6">
+              <label for="rStatus" class="form-label">Status</label>
+              <select id="rStatus" class="form-select">
+                <option>Tersedia</option>
+                <option>Terpakai</option>
+                <option>Perawatan</option>
+              </select>
+            </div>
+            <div class="col-12">
+              <label for="rFac" class="form-label">Fasilitas</label>
+              <input id="rFac" class="form-control" type="text" maxlength="120" placeholder="Contoh: Proyektor, AC, Whiteboard">
+            </div>
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-ghost" data-bs-dismiss="modal">Batal</button>
+          <button type="submit" class="btn btn-primary">Simpan ruangan</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Modal: konfirmasi -->
+  <div class="modal fade" id="confirmModal" tabindex="-1" aria-labelledby="confirmTitle" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+      <div class="modal-content">
+        <div class="modal-header">
+          <h2 class="modal-title fs-5" id="confirmTitle">Konfirmasi</h2>
+          <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Tutup"></button>
+        </div>
+        <div class="modal-body" id="confirmBody"></div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-ghost" data-bs-dismiss="modal">Batal</button>
+          <button type="button" class="btn btn-danger" id="confirmOk">Ya, lanjutkan</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal: detail reservasi -->
+  <div class="modal fade" id="detailModal" tabindex="-1" aria-labelledby="detailTitle" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+      <div class="modal-content">
+        <div class="modal-header">
+          <h2 class="modal-title fs-5" id="detailTitle">Detail reservasi</h2>
+          <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Tutup"></button>
+        </div>
+        <div class="modal-body" id="detailBody"></div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-ghost" data-bs-dismiss="modal">Tutup</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast -->
+  <div class="toast-container position-fixed bottom-0 end-0 p-3" id="toasts" aria-live="polite" aria-atomic="true"></div>
+
+  <!-- Bootstrap JS lalu JS native -->
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>
